@@ -1,0 +1,93 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path').resolve(__dirname,'../assets/samples')+'/';
+const url=process.env.RESEARCHLENS_URL || 'http://127.0.0.1:8000/';
+(async()=>{
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const page=await browser.newPage({viewport:{width:1366,height:880}});
+page.setDefaultTimeout(12000);
+const errors=[];
+const requests=[];
+page.on('request',req=>{ if (!req.url().startsWith(url)&&!req.url().startsWith('blob:')) requests.push(req.url()); });
+page.on('console',msg=>console.log(msg.type(),msg.text().slice(0,300)));
+page.on('pageerror',err=>{errors.push(err.message);console.log('ERROR',err.message);});
+await page.goto(url);
+const $=(selector)=>page.locator(selector);
+const click=async selector=>$(selector).first().click();
+const wait=async selector=>$(selector).first().waitFor();
+
+const n=async selector=>$(selector).count();
+const text=async selector=>$(selector).first().textContent();
+await wait('.paper');
+assert.equal(await n('.paper'),3);
+await click('#help'); await wait('#helpDialog[open]'); await page.keyboard.press('Escape');
+await click('.paper h3 button'); await wait('#readerCanvas');
+assert(await $('#prevPage').isDisabled());
+await click('#nextPage');await wait('#readerCanvas');assert.equal(await text('#readerPageLabel'),'2 / 2');assert(await $('#nextPage').isDisabled());
+
+await click('#zoom');assert(await $('#readerCanvas').evaluate(c=>c.classList.contains('large')));
+await page.keyboard.press('ArrowLeft');await wait('#readerCanvas'); assert.equal(await text('#readerPageLabel'),'1 / 2');
+await click('#summaryView');await wait('#summary .link');
+await click('#summary .link'); await wait('#readerCanvas');await page.keyboard.press('Escape');
+console.log("Reader, preview, citations and summary work.");
+await click('#suggestions button'); await wait('.results');
+await click('.results .link');await wait('#readerCanvas');await page.keyboard.press('Escape');
+await $('#question').fill('zzzzz'); await page.keyboard.press('Enter'); assert.equal(await text('.empty h3'),'No matching passages');
+await click('#back');await click('.bookmark'); await click('nav a[href="#saved"]');assert.equal(await n('.paper'),1);
+await page.reload();await wait('#paperList');assert.equal(await n('.paper'),1);
+await click('.bookmark');assert.equal(await n('.paper'),0);
+await click('nav a[href="#insights"]');await wait('.topics');
+await click('.topics button');await wait('.results');
+await click('#back');
+await click('#list');await wait('.list .paper');await $('#sort').selectOption('oldest'); assert.match(await text('.paper h3'),/cold air/);
+
+console.log('Search, bookmarks, sorting and compare work.');
+await $('#fileInput').setInputFiles([path+'glacier.pdf',path+'forest.pdf']);
+await wait('.remove');assert.equal(await n('.paper'),2);assert.equal(await text('#sectionTitle'),'My papers');
+await click('#grid');
+await page.reload();await wait('.remove');assert.equal(await n('.paper'),2);console.log('scroll after refresh',await page.evaluate(()=>window.scrollY));
+await $('#question').fill('seasonal snow');await page.keyboard.press('Enter'); await wait('.results mark'); await click('#back');
+await click('.remove');await click('[value="cancel"]');assert.equal(await n('.paper'),2);
+await click('.remove');await click('[value="remove"]');await page.waitForFunction(()=>document.querySelectorAll('.paper').length===1);
+await click('nav a[href="#insights"]');assert.equal(await text('.empty h3'),'Compare two or more papers');
+await click('nav a[href="#library"]');await click('.remove');await click('[value="remove"]');await wait('.empty');
+await $('#fileInput').setInputFiles([{name:'notpdf.txt',mimeType:'text/plain',buffer:Buffer.from('This is a test.')}]);await wait('#toast.error');
+assert.match(await text('#toast'),/Choose a PDF/);
+await $('#fileInput').setInputFiles([{name:'empty.pdf',mimeType:'application/pdf',buffer:Buffer.from('')}]);await page.waitForFunction(()=>document.querySelector('#toast').innerText.includes('empty'));
+await page.evaluate(async()=>{
+ const files = new DataTransfer();files.items.add(new File([await (await fetch('./assets/samples/forest.pdf')).blob()], 'forest.pdf',{type:'application/pdf'}));
+ document.dispatchEvent(new DragEvent('dragover',{dataTransfer:files}));
+ document.dispatchEvent(new DragEvent('drop',{dataTransfer:files}));
+});
+await wait('.remove');assert.equal(await n('.paper'),1);
+await $('#librarySelect').selectOption('samples');await page.waitForFunction(()=>document.querySelectorAll('.paper').length===3);
+await $('#librarySelect').selectOption('personal');await wait('.remove'); assert.equal(await n('.paper'),1);
+console.log('Imports, drag and drop, isolation, persistence, input errors, removal work.');
+await page.setViewportSize({width:390,height:844});
+await click('.paper-actions button');await wait('#summary .link');
+await click('#summary .link');await wait('#readerCanvas');
+await click('[aria-label="Close reader"]');await click('#list');
+await click('.bookmark');await click('nav a[href="#saved"]');assert.equal(await n('.paper'),1);
+await click('.remove');await click('[value="remove"]');await wait('.empty');
+await page.reload();await wait('#library[aria-busy="false"]');
+await click('nav a[href="#library"]');assert.equal(await n('.paper'),3);
+await click('nav a[href="#insights"]');await wait('.topics');
+for(const width of [320,390,440,675,700,768,815,940,1024,1280,1440]){
+ await page.setViewportSize({width,height:750});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+}
+assert.equal(errors.length,0);assert.equal(requests.length,0);
+console.log('Mobile and viewport sweep passed. No remote requests, no console errors.');
+const restricted=await browser.newPage();
+await restricted.addInitScript(()=>{
+ Object.defineProperty(window, 'indexedDB',{value:undefined});
+ Object.defineProperty(window,'localStorage',{value:undefined});
+});
+await restricted.goto(url);
+await restricted.locator('.paper').first().waitFor();
+assert.match(await restricted.locator('#privacy').textContent(),/Temporary/);
+await restricted.locator('#fileInput').setInputFiles(path+'glacier.pdf');
+await restricted.locator('.remove').waitFor();assert.equal(await restricted.locator('.paper').count(),1);
+console.log('Temporary session works.');
+await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

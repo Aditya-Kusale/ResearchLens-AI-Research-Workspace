@@ -2,11 +2,16 @@
 
 ResearchLens AI is a private, browser-based research workspace for exploring papers. Import PDFs, find relevant passages with page-level citations, create extractive summaries, and compare themes across your collection—all stored locally in your browser.
 
+![ResearchLens library with three sample papers](assets/library.png)
+
 ## Live dashboard
 
 [Open ResearchLens AI](https://aditya-kusale.github.io/ResearchLens-AI-Research-Workspace/)
 
 ## What works
+
+- Try three original two-page examples in **Sample papers**. Switch to **My papers** for your own collection.
+- Save papers, switch between grid and list views, and follow summary links to their source pages.
 
 - Import multiple text-based PDFs by file picker or drag and drop.
 - Extract text page by page in the browser with PDF.js.
@@ -19,7 +24,7 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 
 ## Run locally
 
-Serve this directory over HTTP, then open it in a modern browser. PDF.js is loaded as a pinned ES module from jsDelivr, so an internet connection is needed on first load. For example:
+Serve this directory over HTTP, then open it in a modern browser. PDF.js, its worker, fonts and sample documents are bundled locally.
 
 ```sh
 python -m http.server 8000
@@ -30,6 +35,18 @@ Then visit `http://localhost:8000`.
 ## Privacy and current limits
 
 PDF contents and the search index stay in the browser's IndexedDB; they are not uploaded to a server. This static MVP does not use a language model or external vector database. Search uses TF-IDF lexical ranking, summaries select source sentences, and collection comparisons are vocabulary-based signals. Treat retrieved passages as evidence to review, and verify potential gaps against the papers themselves. Scanned PDFs without selectable text need OCR, which is not included.
+
+## Browser tests
+
+Start the local server above. In a second terminal, run the following from the repository root with Node.js installed.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/workspace.cjs
+```
+
+Set `RESEARCHLENS_URL` to use another server or `CHROMIUM_PATH` for a local browser. The tests exercise imports, reading, search, comparison, bookmarks, reloads, restricted storage and mobile layouts in isolated browser contexts.
 
 ## Next steps toward the full platform
 

@@ -2,67 +2,136 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#102837" />
-    <meta name="description" content="A private, browser-based research workspace for exploring papers with page-level sources." />
-    <title>ResearchLens AI — Research workspace</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="A private research workspace for searching PDFs, opening page citations and comparing papers in your browser." />
+    <title>ResearchLens AI — Paper library</title>
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/dm-sans-latin-wght-normal.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/newsreader-latin-500-normal.woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <aside class="sidebar">
-      <a class="brand" href="#workspace"><span class="brand-mark">⌁</span> ResearchLens</a>
-      <nav aria-label="Primary navigation">
-        <a class="nav-item active" href="#workspace"><span>◈</span> Workspace</a>
-        <a class="nav-item" href="#library"><span>▤</span> Paper library <b id="paperCount">0</b></a>
-        <a class="nav-item" href="#insights"><span>✦</span> Research insights</a>
-      </nav>
-      <div class="sidebar-note"><span class="lock-icon">⌑</span><span><strong>Your papers stay private</strong><small>Indexed in this browser only</small></span></div>
-      <div class="sidebar-bottom">
-        <button class="profile"><span class="avatar">RL</span><span>Research workspace<small>Local collection</small></span><b>⋯</b></button>
+    <a class="skip" href="#workspace">Skip to search</a>
+    <header>
+      <div class="wrap masthead">
+        <a class="brand" href="#library"><img src="assets/logo.svg" alt="" width="34" height="34" />ResearchLens<span>AI</span></a>
+        <nav aria-label="Workspace">
+          <a href="#library" aria-current="page"><i data-icon="library"></i> Library</a>
+          <a href="#saved"><i data-icon="bookmark"></i> Saved</a>
+          <a href="#insights"><i data-icon="compare"></i> Compare</a>
+        </nav>
+        <div class="actions">
+          <button class="help link" id="help" aria-label="How it works" title="How it works">
+            <i data-icon="help"></i><span>How it works</span>
+          </button>
+          <button class="primary" data-import><i data-icon="plus"></i>Add papers</button>
+          <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+        </div>
       </div>
-    </aside>
-    <main>
-      <header>
-        <div><p class="eyebrow">RESEARCH WORKSPACE</p><h1>Make sense of the literature.</h1><p class="subhead">Read across papers, keep every answer connected to its source.</p></div>
-        <label class="button primary" for="fileInput">＋ Add papers</label>
-        <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
-      </header>
-      <section class="hero" id="workspace">
-        <div><p class="eyebrow">ACTIVE COLLECTION</p><h2 id="collectionTitle">My research collection</h2><p id="collectionMeta">Add a few papers to start exploring.</p></div>
-        <button class="spark-btn" id="compareBtn" disabled>✦ Analyze collection</button>
+    </header>
+    <main class="wrap">
+      <section class="hero" id="workspace" aria-labelledby="pageTitle">
+        <h1 id="pageTitle">Explore your papers</h1>
+        <p>Find passages across your library with page-level citations.</p>
+        <form id="askForm" role="search">
+          <i data-icon="search"></i>
+          <input id="question" aria-label="Search across the active library" type="search" autocomplete="off" placeholder="Ask a question or search…" required maxlength="500" />
+          <button class="primary" aria-label="Search papers"><i data-icon="arrow"></i></button>
+        </form>
+        <div id="suggestions" class="suggestions"></div>
       </section>
-      <section class="stats" aria-label="Collection statistics">
-        <article><span id="statPapers">0</span><p>Papers indexed</p></article>
-        <article><span id="statPages">0</span><p>Pages extracted</p></article>
-        <article><span id="statPassages">0</span><p>Searchable passages</p></article>
-        <article><span id="statTopics">0</span><p>Shared concepts</p></article>
-      </section>
-      <section class="grid">
-        <div class="panel papers" id="library">
-          <div class="panel-head"><div><p class="eyebrow">YOUR PAPERS</p><h2>Source material</h2></div><label class="text-btn" for="fileInput">+ Add PDFs</label></div>
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop PDF papers">
-            <span class="upload-icon">↑</span><div><strong>Drop PDFs to add to this collection</strong><small>Text is extracted locally in your browser · up to 25 MB per file</small></div>
+      <section id="library" aria-label="Paper library" aria-busy="true">
+        <div class="toolbar">
+          <div class="collection">
+            <h2 id="sectionTitle" aria-live="polite">Library</h2>
+            <select aria-label="Choose library" id="librarySelect">
+              <option value="personal">My papers</option>
+              <option value="samples">Sample papers</option>
+            </select>
+            <i data-icon="down"></i>
           </div>
-          <div class="paper-list" id="paperList"><div class="empty-state">Your uploaded papers will appear here.</div></div>
+          <span id="paperCount"></span>
+          <div id="viewControls">
+            <label class="sort">
+              <i data-icon="sort"></i>
+              <select id="sort" aria-label="Sort papers">
+                <option value="latest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="title">Title A–Z</option>
+                <option value="pages">Most pages</option>
+              </select>
+            </label>
+            <div class="switch" role="group" aria-label="Paper layout">
+              <button class="icon" id="grid" aria-label="Grid view" title="Grid view" aria-pressed="true"><i data-icon="grid"></i></button>
+              <button class="icon" id="list" aria-label="List view" title="List view" aria-pressed="false"><i data-icon="list"></i></button>
+            </div>
+          </div>
+          <a href="#library" class="link" hidden id="back"><i data-icon="back"></i>Library</a>
         </div>
-        <div class="panel ask">
-          <div class="panel-head"><div><p class="eyebrow">CITED PAPER Q&amp;A</p><h2>Ask across your sources</h2></div><span class="status" id="indexStatus"><i></i> Waiting for papers</span></div>
-          <div class="answer" id="answer"><p class="answer-label">RETRIEVAL WORKSPACE</p><h3>Your answers will come from the text of your uploaded papers.</h3><p>Ask a question after adding PDFs. Each result links back to its paper and page.</p></div>
-          <form id="askForm"><input id="question" autocomplete="off" placeholder="Ask a question across your papers…" aria-label="Ask a question across your papers" /><button aria-label="Search papers">↑</button></form>
-          <p class="privacy-note">Source passages are retrieved from a local TF-IDF index. No paper text is sent to a server.</p>
-        </div>
+        <p id="libraryStats" hidden></p>
+        <div id="content"><p class="loading" role="status">Opening library…</p></div>
+        <button id="dropzone" data-import>
+          <i data-icon="upload"></i><span><strong>Add PDFs</strong> or drop them here</span>
+          <small>Text-based PDFs up to 25 MB each</small>
+        </button>
       </section>
-      <section class="insights" id="insights">
-        <div class="panel-head"><div><p class="eyebrow">COLLECTION SYNTHESIS</p><h2>Patterns across your papers</h2></div><button class="text-btn" id="refreshInsights" disabled>↻ Re-analyze</button></div>
-        <div id="insightGrid" class="insight-grid"><article class="insight-placeholder"><span class="insight-icon">✦</span><h3>Collection insights appear here</h3><p>Once at least two papers are indexed, ResearchLens will compare their language, shared themes, and under-covered topics.</p></article></div>
-      </section>
-      <footer><span>ResearchLens AI</span><span>Private, local-first research tools</span><a href="https://github.com/Aditya-Kusale/ResearchLens-AI-Research-Workspace">Source on GitHub ↗</a></footer>
     </main>
-    <dialog id="readerDialog" class="reader-dialog"><div class="reader-head"><div><strong id="readerTitle">Paper</strong><small id="readerPageLabel">Page 1</small></div><div class="reader-controls"><button id="prevPage" aria-label="Previous page">←</button><button id="nextPage" aria-label="Next page">→</button><button id="closeReader" aria-label="Close reader">×</button></div></div><div class="reader-canvas-wrap"><canvas id="readerCanvas"></canvas></div></dialog>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <footer class="wrap">
+      <span><i data-icon="lock"></i><span id="privacy">Your papers stay in this browser.</span></span>
+      <a href="https://github.com/Aditya-Kusale/ResearchLens-AI-Research-Workspace">GitHub <i data-icon="external"></i></a>
+    </footer>
+    <dialog id="helpDialog" aria-labelledby="helpTitle">
+      <div class="dialog-head">
+        <h2 id="helpTitle">How it works</h2>
+        <button class="icon" aria-label="Close help" data-close><i data-icon="close"></i></button>
+      </div>
+      <div class="help-body">
+        <h3>Start with a paper</h3>
+        <p>Use the sample field notes to try the tools. Add text-based PDFs to switch to your own library. You can switch back using the library name. Scanned pages need OCR first.</p>
+        <h3>Search and read</h3>
+        <p>Search ranks passages using words from your question. Select a page number to check the original, or choose Summary for key sentences from a paper. These excerpts come directly from your PDFs.</p>
+        <h3>Save and compare</h3>
+        <p>Bookmark papers to find them under Saved. Compare shows terms that appear across papers and terms that stand out in individual papers.</p>
+        <h3>Keep your originals</h3>
+        <p>Imports and bookmarks are stored in this browser only. Clearing site data removes them. Keep a separate copy of your original files.</p>
+      </div>
+    </dialog>
+    <dialog id="removeDialog" aria-labelledby="removeTitle">
+      <form method="dialog">
+        <h2 id="removeTitle">Remove paper?</h2>
+        <p>This will delete <strong id="removeName"></strong> and its extracted text from this browser.</p>
+        <div class="actions">
+          <button class="secondary" value="cancel">Cancel</button>
+          <button class="primary danger" value="remove">Remove</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="readerDialog" aria-labelledby="readerTitle">
+      <div class="dialog-head">
+        <h2 id="readerTitle"></h2>
+        <button class="icon" aria-label="Close reader" data-close><i data-icon="close"></i></button>
+      </div>
+      <div class="reader-bar">
+        <div class="switch">
+          <button id="pdfView">PDF</button>
+          <button id="summaryView">Summary</button>
+        </div>
+        <div class="reader-controls">
+          <button class="icon" id="prevPage" aria-label="Previous page"><i data-icon="back"></i></button>
+          <span id="readerPageLabel" aria-live="polite"></span>
+          <button class="icon" id="nextPage" aria-label="Next page"><i data-icon="arrow"></i></button>
+          <button class="icon" id="zoom" aria-label="Zoom in" title="Zoom in"><i data-icon="zoom"></i></button>
+        </div>
+      </div>
+      <div class="reader-body">
+        <div id="summary" hidden></div>
+        <p id="readerMessage" role="status"></p>
+        <canvas id="readerCanvas"></canvas>
+      </div>
+    </dialog>
+    <div id="fileOverlay" hidden><i data-icon="upload"></i>Drop PDFs to add to My papers</div>
+    <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="app.js"></script>
   </body>
 </html>
