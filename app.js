@@ -79,7 +79,8 @@ async function chooseLibrary(name, route = 'library') {
   document.querySelectorAll('[data-import]').forEach((button) => button.disabled = false);
   $('#library').setAttribute('aria-busy', false);
   renderSuggestions();
-  navigate(route);
+  // A visitor can switch tabs while the sample PDFs are loading.
+  navigate(route ?? location.hash.slice(1));
 }
 
 function navigate(route) {
@@ -381,4 +382,4 @@ try {
   $('#privacy').textContent = 'Temporary session. Imports will be lost on refresh.';
   toast('Browser storage is unavailable. Your papers will only last until you leave this page.', true);
 }
-await chooseLibrary(personal.length ? 'personal' : 'samples', location.hash.slice(1));
+await chooseLibrary(personal.length ? 'personal' : 'samples', null);
