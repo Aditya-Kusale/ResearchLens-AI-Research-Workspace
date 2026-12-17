@@ -44,12 +44,14 @@ export async function readPdf(buffer) {
   }
 }
 
-function splitIntoPassages(text, pageNumber) {
+export function splitIntoPassages(text, pageNumber) {
   const words = text.trim().split(/\s+/).filter(Boolean);
   const passages = [];
   for (let start = 0; start < words.length; start += CHUNK_WORDS - 28) {
     const passage = words.slice(start, start + CHUNK_WORDS).join(' ').trim();
-    if (passage && (!start || passage.length > 45)) passages.push({ page: pageNumber, text: passage });
+    passages.push({ page: pageNumber, text: passage });
+    // Do not emit a final passage made entirely of the preceding overlap.
+    if (start + CHUNK_WORDS >= words.length) break;
   }
   return passages;
 }
@@ -131,9 +133,15 @@ export function searchIndex(query, index, limit = 5) {
 
 export function summarize(paper, maxSentences = 4) {
   const source = paper.pages.map((page) => page.text).join(' ');
-  const sentences = paper.pages.flatMap(({ text, number }) =>
-    (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map((sentence) => ({ sentence: sentence.trim(), page: number }))
-  );
+  // Keep decimal measurements and punctuation within the cited sentence.
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'sentence' }) : null;
+  const sentences = paper.pages.flatMap(({ text, number }) => {
+    const parts = segmenter
+      ? Array.from(segmenter.segment(text), item => item.segment)
+      : text.split(/(?<=[.!?])\s+/);
+    return parts.map(sentence => ({ sentence: sentence.trim(), page: number }));
+  });
   const docCounts = termCounts(source);
   const scored = sentences.map(({ sentence, page }, position) => {
     const sentenceWords = words(sentence);

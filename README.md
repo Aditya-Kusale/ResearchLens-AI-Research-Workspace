@@ -34,7 +34,11 @@ Then visit `http://localhost:8000`.
 
 ## Privacy and current limits
 
-PDF contents and the search index stay in the browser's IndexedDB; they are not uploaded to a server. This static MVP does not use a language model or external vector database. Search uses TF-IDF lexical ranking, summaries select source sentences, and collection comparisons are vocabulary-based signals. Treat retrieved passages as evidence to review, and verify potential gaps against the papers themselves. Scanned PDFs without selectable text need OCR, which is not included.
+PDF contents and the search index stay in the browser's IndexedDB; they are not uploaded to a server. This static MVP does not use a language model or external vector database. Search uses BM25 lexical ranking, summaries select source sentences, and collection comparisons are vocabulary-based signals. Treat retrieved passages as evidence to review, and verify potential gaps against the papers themselves. Scanned PDFs without selectable text need OCR, which is not included.
+
+## Text processing tests
+
+Run `node --test tests/papers.mjs` with Node.js 22.12 or newer to check measurement precision, page citations and passage boundaries. Existing indexed documents keep their saved passages until imported again.
 
 ## Browser tests
 
