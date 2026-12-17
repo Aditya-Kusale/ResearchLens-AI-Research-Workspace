@@ -176,6 +176,44 @@ function renderSearch() {
     </article>`).join('')}</div>`;
 }
 
+// Count original page text once, since search passages overlap.
+function termRows(term) {
+  const rows = papers.map(paper => {
+    let count = 0;
+    let page;
+    for (const section of paper.pages) {
+      for (const token of words(section.text)) {
+        if (token !== term) continue;
+        page ??= section.number;
+        count++;
+      }
+    }
+    return { paper, count, page };
+  });
+  const max = rows.reduce((n, row) => Math.max(n, row.count), 1);
+  return rows.map(({ paper, count, page }) => {
+    const cover = paper.sample ? paper.cover : covers[paper.id.charCodeAt(0) % covers.length];
+    return `<div class="mention" data-id="${escapeHtml(paper.id)}">
+      <span class="mini-cover ${cover}" aria-hidden="true"></span>
+      <span class="mention-title">${escapeHtml(paper.title)}</span>
+      <span class="meter" aria-hidden="true"><span style="width:${100 * count / max}%"></span></span>
+      <strong>${plural(count, 'mention')}</strong>
+      ${page ? `<button class="link" data-action="read" data-page="${page}">Page ${page} ${icon('arrow')}</button>` : '<span class="absent">No match</span>'}
+    </div>`;
+  }).join('');
+}
+
+function termPanel(terms) {
+  if (!terms.length) return '';
+  return `<article class="frequency">
+    <h3>Mentions by paper</h3>
+    <p>Choose a term to compare counts. Open the first page that mentions it.</p>
+    <div class="topics" role="group" aria-label="Compare mentions">${terms.map(({ term }, i) =>
+      `<button data-compare="${escapeHtml(term)}" aria-pressed="${i === 0}">${escapeHtml(term)}</button>`).join('')}</div>
+    <div id="mentions" aria-live="polite">${termRows(terms[0].term)}</div>
+  </article>`;
+}
+
 function renderInsights() {
   if (papers.length < 2) return empty('compare', 'Compare two or more papers', 'Add another PDF to find shared vocabulary and differences.');
   const { themes, distinct, gaps } = getCollectionAnalysis(papers);
@@ -184,6 +222,7 @@ function renderInsights() {
   }
   return `
     <div class="analysis">
+      ${termPanel([...themes, ...distinct].slice(0, 8))}
       <article><h3>Shared terms</h3><p>Prominent in at least two papers. Choose a word to see its context.</p>${tags(themes)}</article>
       <article><h3>Distinct terms</h3><p>Prominent in just one paper. Check the passages to see how each term is used.</p>${tags(distinct)}</article>
       <article><h3>Differences in coverage</h3><p>These terms appear less often in the named paper than in others.</p>
@@ -196,6 +235,7 @@ function renderInsights() {
 function render() {
   const names = { library: librarySelect.selectedOptions[0].textContent, saved: 'Saved papers', insights: 'Compare papers', search: 'Matching passages' };
   const library = view === 'library';
+  $('#workspace').classList.toggle('compact', !library);
   const cards = library || view === 'saved';
   document.querySelectorAll('nav a').forEach((link) => {
     if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
@@ -281,6 +321,13 @@ document.addEventListener('click', (event) => {
   }
   if (target.hasAttribute('data-import')) fileInput.click();
   if (target.hasAttribute('data-close')) target.closest('dialog').close();
+  if (target.dataset.compare) {
+    for (const option of document.querySelectorAll('[data-compare]')) {
+      option.setAttribute('aria-pressed', option === target);
+    }
+    $('#mentions').innerHTML = termRows(target.dataset.compare);
+    return;
+  }
   if (target.dataset.term) search(target.dataset.term);
   if (!target.dataset.action) return;
   const paper = papers.find(({ id }) => id === target.closest('[data-id]').dataset.id);

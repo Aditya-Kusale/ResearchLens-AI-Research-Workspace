@@ -37,7 +37,12 @@ await click('#back');await click('.bookmark'); await click('nav a[href="#saved"]
 await page.reload();await wait('#paperList');assert.equal(await n('.paper'),1);
 await click('.bookmark');assert.equal(await n('.paper'),0);
 await click('nav a[href="#insights"]');await wait('.topics');
-await click('.topics button');await wait('.results');
+assert.equal(await n('.mention'), 3);
+await click('[data-compare="temperature"]');
+assert.equal(await text('[data-compare][aria-pressed="true"]'), 'temperature');
+assert(await n('.mention button') >= 2);
+await click('.mention button'); await wait('#readerCanvas'); await page.keyboard.press('Escape');
+await click('.topics [data-term]');await wait('.results');
 await click('#back');
 await click('#list');await wait('.list .paper');await $('#sort').selectOption('oldest'); assert.match(await text('.paper h3'),/cold air/);
 

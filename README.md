@@ -4,6 +4,13 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 
 ![ResearchLens library with three sample papers](assets/library.png)
 
+<details>
+<summary>Compare mentions of a term across papers</summary>
+
+![Compare mentions of a term across papers](assets/compare.png)
+
+</details>
+
 ## Live dashboard
 
 [Open ResearchLens AI](https://aditya-kusale.github.io/ResearchLens-AI-Research-Workspace/)
@@ -19,6 +26,7 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 - Split pages into overlapping passages and rank them for questions with a local TF-IDF retrieval index.
 - Open a source citation in the PDF reader at its cited page.
 - Create extractive paper summaries from sentences in the source.
+- Select a term in **Compare** to see its total mentions in each paper and open the first matching page. Counts use original pages, so overlapping passages are counted only once.
 - Compare shared vocabulary, paper-specific emphasis, and possible coverage gaps across papers.
 - Remove papers and their local data from the collection.
 
