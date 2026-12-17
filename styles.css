@@ -446,3 +446,7 @@ dialog::backdrop { background: #14203bb0; }
   .mention strong { font-size: 12px; }
   .mention .link, .absent { grid-column: 1/-1; justify-self: start; min-height: 30px; }
 }
+.result-tools, .result-tools div { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.result-tools { justify-content:space-between; margin-bottom:16px; font-size:14px; }
+.result-tools button { color:var(--blue); background:white; border:1px solid #d9dfee; padding:9px 12px; border-radius:9px; }
+.result-tools button:disabled { color:#69758e; cursor:default; }

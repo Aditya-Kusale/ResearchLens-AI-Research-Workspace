@@ -19,6 +19,9 @@ let samples;
 let papers = [];
 let index = buildIndex([]);
 let query = '';
+let resultPage = 0;
+let matches = [];
+const pageSize = 5;
 let view = 'library';
 let importing = false;
 let toastTimer;
@@ -85,6 +88,7 @@ async function chooseLibrary(name, route = 'library') {
 
 function navigate(route) {
   view = ['saved', 'insights'].includes(route) ? route : 'library';
+  matches = [];
   query = question.value = '';
   if (location.hash !== '#' + view && (location.hash || view !== 'library')) {
     history.replaceState(null, '', '#' + view);
@@ -97,6 +101,8 @@ function search(value) {
   if (!trimmed) return question.focus();
   if (!papers.length) return toast('Add a PDF or switch to the sample papers to search.', true);
   query = question.value = trimmed;
+  resultPage = 0;
+  matches = searchIndex(query, index, index.docs.length);
   view = 'search';
   render();
   const top = $('#library').getBoundingClientRect().top;
@@ -162,14 +168,22 @@ function renderLibrary() {
 }
 
 function renderSearch() {
-  const results = searchIndex(query, index);
+  const start = resultPage * pageSize;
+  const results = matches.slice(start, start + pageSize);
   const terms = new Set(words(query));
   const highlight = (text) => text.split(/([\p{L}\d][\p{L}\p{M}\d'-]+)/gu).map((part) =>
     terms.has(part.toLowerCase()) ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)
   ).join('');
-  $('#paperCount').textContent = results.length;
+  $('#paperCount').textContent = matches.length;
   if (!results.length) return empty('search', 'No matching passages', 'Try a word or phrase from the paper.');
-  return `<div class="results">${results.map((result) => `
+  return `<div class="result-tools">
+    <button id="evidence">Download all passages (.txt)</button>
+    ${matches.length > pageSize ? `<div>
+      <button id="earlier" ${start ? '' : 'disabled'}>Previous</button>
+      <span role="status">${start+1}–${start+results.length} of ${matches.length}</span>
+      <button id="later" ${start+results.length >= matches.length ? 'disabled' : ''}>Next</button>
+    </div>` : ''}
+  </div><div class="results">${results.map((result) => `
     <article data-id="${escapeHtml(result.paperId)}">
       <h3>${escapeHtml(result.paperTitle)}</h3>
       <p>${highlight(result.text)}</p>
@@ -313,6 +327,24 @@ function removePaper(paper) {
 document.addEventListener('click', (event) => {
   const target = event.target.closest('button, a');
   if (!target) return;
+  if (target.id === 'evidence') {
+    const notes = matches.map((hit, i) =>
+      `[${i+1}] ${hit.paperTitle} · Page ${hit.page}\n${hit.text}`);
+    const file = new Blob([['ResearchLens · ' + query, ...notes].join('\n\n')], {type:'text/plain;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'researchlens-passages.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    return;
+  }
+  if (target.id === 'earlier' || target.id === 'later') {
+    resultPage += target.id === 'later' ? 1 : -1;
+    render();
+    const current = $('#' + target.id);
+    (current.disabled ? $('.result-tools button:not(#evidence):enabled') : current).focus();
+    return;
+  }
   if (target.matches('nav a, .brand, #back')) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
