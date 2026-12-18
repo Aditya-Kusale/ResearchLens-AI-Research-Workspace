@@ -26,7 +26,7 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 - Extract text page by page in the browser with PDF.js.
 - Keep extracted text and the original PDFs in browser IndexedDB so the collection survives a refresh on that device.
 - Split pages into overlapping passages and rank them for questions with a local TF-IDF retrieval index.
-- Open a source citation in the PDF reader at its cited page.
+- Open a source citation in the PDF reader at its cited page. Use the left and right arrow keys to turn pages. Following a summary citation moves keyboard focus to the PDF button.
 - Create extractive paper summaries from sentences in the source.
 - Select a term in **Compare** to see its total mentions in each paper and open the first matching page. Counts use original pages, so overlapping passages are counted only once.
 - Compare shared vocabulary, paper-specific emphasis, and possible coverage gaps across papers.

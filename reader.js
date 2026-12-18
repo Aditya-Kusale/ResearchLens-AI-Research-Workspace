@@ -48,6 +48,11 @@ async function showPage(number) {
   if (session.busy || number < 1 || number > count) return;
   session.page = number;
   session.busy = true;
+  // A citation is about to be hidden and page controls temporarily disabled.
+  // Keep a keyboard target inside the dialog while the PDF renders.
+  const origin = document.activeElement;
+  const paging = origin === next || origin === prev;
+  if (paging || origin === summaryView || summary.contains(origin)) pdfView.focus();
   selectView(false);
   label.textContent = `${number} / ${count}`;
   next.disabled = prev.disabled = summaryView.disabled = true;
@@ -79,6 +84,10 @@ async function showPage(number) {
       prev.disabled = number === 1;
       next.disabled = number === count;
       summaryView.disabled = false;
+      if (paging && dialog.open && document.activeElement === pdfView) {
+        const opposite = origin === next ? prev : next;
+        (origin.disabled ? opposite : origin).focus();
+      }
     }
   }
 }
@@ -100,7 +109,8 @@ summary.onclick = (event) => {
   if (target) showPage(Number(target.dataset.page));
 };
 dialog.onkeydown = (event) => {
-  if (!summary.hidden) return;
+  if (!summary.hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.preventDefault();
   if (event.key === 'ArrowLeft') prev.click();
   if (event.key === 'ArrowRight') next.click();
 };
