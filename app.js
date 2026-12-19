@@ -11,7 +11,8 @@ const librarySelect = $('#librarySelect');
 const question = $('#question');
 const fileInput = $('#fileInput');
 const storageKey = 'researchlens-bookmarks';
-const saved = new Set();
+let saved = new Set();
+let temporaryBookmarks = false;
 const covers = ['glacier', 'forest', 'atmosphere'];
 let db;
 let personal = [];
@@ -35,21 +36,68 @@ function toast(message, error = false, persistent = false) {
   if (!persistent) toastTimer = setTimeout(() => region.classList.remove('show'), error ? 6800 : 3200);
 }
 
-function storeBookmarks() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify([...saved]));
-  } catch {
-    toast('Bookmarks will only last until you leave this page.', true);
+function readBookmarks() {
+  const ids = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string')) {
+    throw new Error('Invalid bookmark list');
+  }
+  return new Set(ids);
+}
+
+function refreshBookmarks() {
+  if (view === 'library') {
+    for (const button of content.querySelectorAll('.bookmark')) {
+      button.setAttribute('aria-pressed', saved.has(button.closest('[data-id]').dataset.id));
+    }
+  } else if (view === 'saved') {
+    const active = document.activeElement;
+    const card = active.closest('.paper');
+    const position = [...content.querySelectorAll('.paper')].indexOf(card);
+    render();
+    if (position < 0) return;
+    const cards = [...content.querySelectorAll('.paper')];
+    const same = cards.find(item => item.dataset.id === card.dataset.id);
+    const next = cards[Math.min(position, cards.length - 1)];
+    const control = same && [...same.querySelectorAll('button')].find(
+      item => item.getAttribute('aria-label') === active.getAttribute('aria-label')
+    );
+    (control || next?.querySelector('.bookmark') || $('#back')).focus();
   }
 }
 
-function toggleSaved(paper, button) {
-  if (saved.has(paper.id)) saved.delete(paper.id);
-  else saved.add(paper.id);
-  storeBookmarks();
-  if (view === 'saved') render();
-  else button.setAttribute('aria-pressed', saved.has(paper.id));
+async function updateBookmark(id, selected) {
+  const apply = list => {
+    if (selected) list.add(id);
+    else list.delete(id);
+  };
+  // Merge only this paper's change, even if a storage event is still queued.
+  const write = () => {
+    const latest = readBookmarks();
+    apply(latest);
+    localStorage.setItem(storageKey, JSON.stringify([...latest]));
+    saved = latest;
+  };
+  try {
+    if (temporaryBookmarks) apply(saved);
+    else if (navigator.locks) await navigator.locks.request(storageKey, write);
+    else write();
+  } catch {
+    temporaryBookmarks = true;
+    apply(saved);
+    toast('Bookmarks will only last until you leave this page.', true);
+  }
+  refreshBookmarks();
 }
+
+window.addEventListener('storage', event => {
+  if (temporaryBookmarks || (event.key !== storageKey && event.key !== null)) return;
+  try {
+    saved = readBookmarks();
+  } catch {
+    return;
+  }
+  refreshBookmarks();
+});
 
 async function loadSamples() {
   // These are local example PDFs. They never enter the user's IndexedDB collection.
@@ -63,11 +111,18 @@ async function loadSamples() {
   }));
 }
 
-async function chooseLibrary(name, route = 'library') {
+async function chooseLibrary(name, route = 'library', refresh = false) {
   librarySelect.value = name;
   librarySelect.disabled = true;
   document.querySelectorAll('[data-import]').forEach((button) => button.disabled = true);
   $('#library').setAttribute('aria-busy', true);
+  if (refresh && db && name === 'personal') {
+    try {
+      personal = await transact(db, 'readonly', store => store.getAll());
+    } catch {
+      toast('Could not refresh My papers. Showing the last loaded collection.', true);
+    }
+  }
   if (name === 'samples') {
     try {
       samples ??= await loadSamples();
@@ -312,8 +367,7 @@ function removePaper(paper) {
     if (dialog.returnValue !== 'remove') return;
     try {
       if (db) await transact(db, 'readwrite', (store) => store.delete(paper.id));
-      saved.delete(paper.id);
-      storeBookmarks();
+      await updateBookmark(paper.id, false);
       personal = personal.filter((item) => item.id !== paper.id);
       await chooseLibrary('personal', view);
       toast('Removed ' + paper.title + '.');
@@ -366,7 +420,7 @@ document.addEventListener('click', (event) => {
   const paper = papers.find(({ id }) => id === target.closest('[data-id]').dataset.id);
   if (!paper) return;
   switch (target.dataset.action) {
-    case 'save': toggleSaved(paper, target); break;
+    case 'save': updateBookmark(paper.id, !saved.has(paper.id)); break;
     case 'remove': removePaper(paper); break;
     case 'read': openReader(paper, Number(target.dataset.page || 1)); break;
     case 'summary': openReader(paper, 1, true); break;
@@ -385,7 +439,7 @@ question.oninput = () => {
 $('#grid').onclick = () => changeLayout(false);
 $('#list').onclick = () => changeLayout(true);
 $('#sort').onchange = render;
-librarySelect.onchange = () => chooseLibrary(librarySelect.value);
+librarySelect.onchange = () => chooseLibrary(librarySelect.value, 'library', true);
 fileInput.onchange = () => addFiles(fileInput.files);
 
 const overlay = $('#fileOverlay');
@@ -404,7 +458,7 @@ document.addEventListener('drop', (event) => {
 });
 
 try {
-  for (const id of JSON.parse(localStorage.getItem(storageKey) || '[]')) saved.add(id);
+  saved = readBookmarks();
 } catch { /* Bookmarks still work in this tab when storage is blocked. */ }
 try {
   db = await openDatabase();

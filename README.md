@@ -21,6 +21,8 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 
 - Try three original two-page examples in **Sample papers**. Switch to **My papers** for your own collection.
 - Save papers, switch between grid and list views, and follow summary links to their source pages.
+- Bookmarks update across tabs in the same browser profile and origin. Browsers with Web Locks serialize simultaneous saves. If storage is unavailable, bookmarks stay in the current tab only.
+- To see PDFs added or removed in another tab, switch back to **My papers** or reload the page.
 
 - Import multiple text-based PDFs by file picker or drag and drop.
 - Extract text page by page in the browser with PDF.js.
@@ -58,6 +60,7 @@ Start the local server above. In a second terminal, run the following from the r
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/workspace.cjs
+node tests/bookmarks.cjs
 ```
 
 Set `RESEARCHLENS_URL` to use another server or `CHROMIUM_PATH` for a local browser. The tests exercise imports, reading, search, comparison, bookmarks, reloads, restricted storage and mobile layouts in isolated browser contexts.

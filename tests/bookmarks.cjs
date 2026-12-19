@@ -1,0 +1,69 @@
+// Run with a local server. The test uses a disposable browser profile.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const url = process.env.RESEARCHLENS_URL || 'http://127.0.0.1:8000/';
+const key = 'researchlens-bookmarks';
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(10000);
+    const open = async width => {
+      const page = await context.newPage();
+      await page.setViewportSize({width, height:850});
+      await page.goto(url);
+      await page.waitForSelector('.paper');
+      return page;
+    };
+    const [desktop, phone] = await Promise.all([open(1366), open(390)]);
+    const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key);
+    const mark = (page, i) => page.locator('.bookmark').nth(i).press('Enter');
+    await mark(desktop, 0);
+    await desktop.waitForFunction(k => localStorage.getItem(k), key);
+    await mark(phone, 1);
+    await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,key);
+    assert.equal((await saved(phone)).length, 2, 'Saving in another tab must preserve the first bookmark');
+    await desktop.click('nav a[href="#saved"]');
+    await desktop.waitForSelector('.paper:nth-child(2)');
+    await desktop.locator('.bookmark').first().focus();
+    await mark(phone, 0);
+    await desktop.waitForFunction(()=>document.querySelectorAll('.paper').length===1);
+    await desktop.waitForSelector('.bookmark:focus');
+    await desktop.keyboard.press('Enter');
+    await desktop.waitForSelector('#back:focus');
+    await phone.waitForFunction(()=>!document.querySelector('.bookmark[aria-pressed=true]'));
+    assert.deepEqual(await saved(phone), []);
+    await desktop.click('#back');
+    await desktop.waitForSelector('.paper');
+    await Promise.all([mark(desktop, 0), mark(phone, 2)]);
+    await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,key);
+    await desktop.reload();
+    await desktop.waitForSelector('.paper');
+    assert.equal(await desktop.locator('.bookmark[aria-pressed=true]').count(), 2);
+    await desktop.setInputFiles('#fileInput', require('node:path').join(__dirname, '../assets/samples/glacier.pdf'));
+    await desktop.waitForSelector('.remove');
+    await phone.selectOption('#librarySelect','personal');
+    await phone.waitForSelector('.remove');
+    await mark(phone, 0);
+    await desktop.waitForSelector('.bookmark[aria-pressed=true]');
+    await desktop.click('.remove');
+    await desktop.click('[value=remove]');
+    await desktop.waitForSelector('.empty');
+    await phone.selectOption('#librarySelect','samples');
+    await phone.waitForSelector('.paper:nth-child(3)');
+    assert.equal(await phone.locator('.bookmark[aria-pressed=true]').count(), 2);
+    await phone.selectOption('#librarySelect','personal');
+    await phone.waitForSelector('.empty');
+    await phone.evaluate(k=>localStorage.setItem(k,'damaged'),key);
+    await phone.selectOption('#librarySelect','samples');
+    await phone.waitForSelector('.paper');
+    await mark(phone, 1);
+    await phone.waitForSelector('#toast.error');
+    assert.equal(await phone.evaluate(k=>localStorage.getItem(k),key),'damaged');
+    assert.equal(await phone.locator('.bookmark').nth(1).getAttribute('aria-pressed'),'true');
+    console.log('Two-tab bookmarks, library switching and PDF removal passed');
+  } finally {
+    await browser.close();
+  }
+})();

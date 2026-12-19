@@ -67,7 +67,7 @@ await click('.results .link');await wait('#readerCanvas');await page.keyboard.pr
 await $('#question').fill('zzzzz'); await page.keyboard.press('Enter'); assert.equal(await text('.empty h3'),'No matching passages');
 await click('#back');await click('.bookmark'); await click('nav a[href="#saved"]');assert.equal(await n('.paper'),1);
 await page.reload();await wait('#paperList');assert.equal(await n('.paper'),1);
-await click('.bookmark');assert.equal(await n('.paper'),0);
+await click('.bookmark');await wait('.empty');assert.equal(await n('.paper'),0);
 await click('nav a[href="#insights"]');await wait('.topics');
 assert.equal(await n('.mention'), 3);
 await click('[data-compare="temperature"]');
