@@ -13,7 +13,9 @@ const key = 'researchlens-bookmarks';
       const page = await context.newPage();
       await page.setViewportSize({width, height:850});
       await page.goto(url);
-      await page.waitForSelector('.paper');
+      // Both tabs extract three sample PDFs at startup. Keep interaction timeouts short.
+      await page.waitForSelector('.paper, #toast.error', {timeout: 30000});
+      assert.equal(await page.locator('.paper').count(), 3, 'Load all sample PDFs before bookmarking');
       return page;
     };
     const [desktop, phone] = await Promise.all([open(1366), open(390)]);
