@@ -52,6 +52,10 @@ PDF contents and the search index stay in the browser's IndexedDB; they are not 
 
 Run `node --test tests/papers.mjs` with Node.js 22.12 or newer to check measurement precision, page citations and passage boundaries. Existing indexed documents keep their saved passages until imported again.
 
+The three bundled PDFs include prepared page text in `assets/samples/text.json`. The browser checks each PDF’s SHA-256 digest before using the text for search and comparison. If the PDF changes or the text is unavailable, PDF.js extracts the text locally. The reader always displays the original PDF. Personal uploads always use PDF.js.
+
+After replacing a sample PDF, run `node tests/samples.cjs --write` with the local server and Playwright set up as described below. Review the generated text and run the browser tests before committing.
+
 ## Browser tests
 
 Start the local server above. In a second terminal, run the following from the repository root with Node.js installed.
@@ -59,6 +63,7 @@ Start the local server above. In a second terminal, run the following from the r
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
+node tests/samples.cjs
 node tests/workspace.cjs
 node tests/bookmarks.cjs
 ```

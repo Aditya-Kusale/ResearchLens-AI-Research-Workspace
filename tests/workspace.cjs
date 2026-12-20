@@ -32,8 +32,12 @@ const n=async selector=>$(selector).count();
 const text=async selector=>$(selector).first().textContent();
 await wait('.paper');
 assert.equal(await n('.paper'),3);
+const requestedPdfJs = () => page.evaluate(() =>
+  performance.getEntriesByType('resource').some(entry => entry.name.includes('/vendor/pdfjs/')));
+assert.equal(await requestedPdfJs(), false, 'Sample search should not start PDF.js');
 await click('#help'); await wait('#helpDialog[open]'); await page.keyboard.press('Escape');
 await click('.paper h3 button'); await wait('#readerCanvas');
+assert.equal(await requestedPdfJs(), true, 'The reader should still render the original PDF');
 assert(await $('#prevPage').isDisabled());
 await $('#nextPage').press('Enter');await wait('#readerCanvas');assert.equal(await text('#readerPageLabel'),'2 / 2');assert(await $('#nextPage').isDisabled());
 assert(await $('#prevPage').evaluate(el=>el.matches(':focus')), 'Keep focus on the available page control');
@@ -120,8 +124,11 @@ await restricted.addInitScript(()=>{
  Object.defineProperty(window, 'indexedDB',{value:undefined});
  Object.defineProperty(window,'localStorage',{value:undefined});
 });
+// Missing prepared text must fall back to extracting the sample PDFs.
+await restricted.route('**/assets/samples/text.json', route => route.fulfill({status:404}));
 await restricted.goto(url);
 await restricted.locator('.paper').first().waitFor();
+assert.equal(await restricted.locator('.paper').count(), 3);
 assert.match(await restricted.locator('#privacy').textContent(),/Temporary/);
 await restricted.locator('#fileInput').setInputFiles(path+'glacier.pdf');
 await restricted.locator('.remove').waitFor();assert.equal(await restricted.locator('.paper').count(),1);

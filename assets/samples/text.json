@@ -1,0 +1,26 @@
+{
+  "atmosphere.pdf": {
+    "sha256": "c12d181d9f4ddca9ac638e07707abf9a221377ee2fe43a08e1bbf2fddbe30f00",
+    "title": "Why cold air settles in valleys",
+    "pages": [
+      "After sunset, the ground loses energy as infrared radiation. On a clear, calm night the surface can cool quickly. Air in contact with the surface cools as well. The colder, denser air flows downhill and collects on the valley floor. Air temperature usually falls with elevation in the lower atmosphere. A pool of cold air in a valley can reverse this pattern. Warmer air sits above the cold layer. This temperature inversion may persist until sunlight warms the ground or wind mixes the layers.",
+      "Place one temperature sensor on the valley floor and others along the slope. Use matching radiation shields and mount each sensor at the same height above the ground. Log air temperature every fifteen minutes from sunset through sunrise. Compare readings at each elevation through the night. Look for a sustained period when the valley floor is colder than the higher slope. Repeat the measurements on windy and cloudy nights to see how the pattern changes. Record snow cover because it affects surface cooling."
+    ]
+  },
+  "forest.pdf": {
+    "sha256": "b05e1c164277d08c87b528c16cddeed2e15bff3f311c9fe7289ea8322cd6bc86",
+    "title": "Life at the alpine tree line",
+    "pages": [
+      "A walk up a mountain often leads from tall forest to scattered, low trees and open ground. The tree line marks the upper limit of upright tree growth. Its elevation varies along a ridge because nearby slopes can have very different growing conditions. Wind can strip snow from exposed ground and pile it into sheltered hollows. A layer of snow shields small trees from winter winds. The same cover can shorten the growing season if it persists well into summer. Air temperature tells only part of this story.",
+      "Mark a series of plots above and below the tree line. Record tree height, survival and new seedlings in the same plots each summer. Note slope direction and elevation so that a sheltered site can be compared with a more exposed site. Measure the dates of snow disappearance and the temperature near the soil. A few warm summers may help seedlings survive, but trees take years to grow upright. Track the same young trees over time before drawing conclusions about a shift in the tree line."
+    ]
+  },
+  "glacier.pdf": {
+    "sha256": "8ff8a3f798222282d351b0c254e1015fb97f46e128dd81ac62a6b325130ab958",
+    "title": "How glaciers shape river flow",
+    "pages": [
+      "Glaciers store snow that survives the summer. Over many seasons, new layers press older snow into dense ice. During warm periods, meltwater leaves the glacier and feeds rivers downstream. That reserves water for the part of the year when seasonal snow has already melted. A glacier gains mass through snowfall and loses it through melting, evaporation and the release of ice. When losses exceed gains, the glacier shrinks. An early increase in meltwater can mask a longer decline in the amount of ice available to sustain river flow.",
+      "Start with a gauge below a glacier and a second gauge on a nearby river without glacier cover. Choose catchments with similar elevation and rainfall. Compare daily river flow in late summer, when much of the seasonal snow has disappeared. Record air temperature, rainfall and snow cover throughout the study. Rain can raise river flow within hours. Water stored underground can reach a river weeks later. A difference between the two rivers alone cannot tell us how much water came from ice."
+    ]
+  }
+}

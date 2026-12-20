@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 import { openReader } from './reader.js';
 import {
-  MAX_FILE_BYTES, escapeHtml, openDatabase, transact, extractPdf,
+  MAX_FILE_BYTES, escapeHtml, openDatabase, transact, extractPdf, sampleText,
   buildIndex, searchIndex, getCollectionAnalysis, words,
 } from './papers.js';
 
@@ -101,12 +101,19 @@ window.addEventListener('storage', event => {
 
 async function loadSamples() {
   // These are local example PDFs. They never enter the user's IndexedDB collection.
+  const prepared = fetch('./assets/samples/text.json')
+    .then(response => response.ok ? response.json() : null)
+    .catch(() => null);
   return Promise.all(covers.map(async (cover, position) => {
     const name = cover + '.pdf';
     const response = await fetch('./assets/samples/' + name);
     if (!response.ok) throw new Error('Sample paper missing');
-    const file = new File([await response.blob()], name, { type: 'application/pdf' });
-    const paper = await extractPdf(file, null, 'sample-' + cover);
+    const fileBuffer = await response.arrayBuffer();
+    const id = 'sample-' + cover;
+    const text = await sampleText(fileBuffer, (await prepared)?.[name]);
+    const paper = text
+      ? { ...text, id, name, fileBuffer, size: fileBuffer.byteLength }
+      : await extractPdf(new File([fileBuffer], name, { type: 'application/pdf' }), null, id);
     return { ...paper, sample: true, cover, uploadedAt: String(covers.length - position) };
   }));
 }

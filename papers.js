@@ -56,6 +56,20 @@ export function splitIntoPassages(text, pageNumber) {
   return passages;
 }
 
+// Only the bundled examples have prepared text. A changed PDF must be parsed
+// again so that search results and page citations match the reader.
+export async function sampleText(buffer, entry) {
+  if (!entry?.title || !Array.isArray(entry.pages) || !entry.pages.length ||
+      !entry.pages.every(text => typeof text === 'string' && text.trim()) ||
+      !globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  if (hash !== entry.sha256) return null;
+  const pages = entry.pages.map((text, i) => ({number: i + 1, text}));
+  const passages = pages.flatMap(page => splitIntoPassages(page.text, page.number));
+  return {title: entry.title, pages, passages, pageCount: pages.length};
+}
+
 export async function extractPdf(file, onProgress, sampleId) {
   const buffer = await file.arrayBuffer();
   const pdf = await readPdf(buffer);
