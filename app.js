@@ -12,6 +12,7 @@ const question = $('#question');
 const fileInput = $('#fileInput');
 const storageKey = 'researchlens-bookmarks';
 let saved = new Set();
+const pendingBookmarks = new Map();
 let temporaryBookmarks = false;
 const covers = ['glacier', 'forest', 'atmosphere'];
 let db;
@@ -45,6 +46,8 @@ function readBookmarks() {
 }
 
 function refreshBookmarks() {
+  // Keep this tab's latest choices visible while another tab holds the lock.
+  for (const apply of pendingBookmarks.values()) apply(saved);
   if (view === 'library') {
     for (const button of content.querySelectorAll('.bookmark')) {
       button.setAttribute('aria-pressed', saved.has(button.closest('[data-id]').dataset.id));
@@ -79,12 +82,19 @@ async function updateBookmark(id, selected) {
   };
   try {
     if (temporaryBookmarks) apply(saved);
-    else if (navigator.locks) await navigator.locks.request(storageKey, write);
-    else write();
+    else if (navigator.locks) {
+      pendingBookmarks.set(id, apply);
+      refreshBookmarks();
+      await navigator.locks.request(storageKey, () => {
+        if (pendingBookmarks.get(id) === apply) write();
+      });
+    } else write();
   } catch {
     temporaryBookmarks = true;
     apply(saved);
     toast('Bookmarks will only last until you leave this page.', true);
+  } finally {
+    if (pendingBookmarks.get(id) === apply) pendingBookmarks.delete(id);
   }
   refreshBookmarks();
 }

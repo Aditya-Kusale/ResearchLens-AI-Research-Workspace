@@ -13,7 +13,7 @@ const key = 'researchlens-bookmarks';
       const page = await context.newPage();
       await page.setViewportSize({width, height:850});
       await page.goto(url);
-      // Both tabs extract three sample PDFs at startup. Keep interaction timeouts short.
+      // Both tabs load three sample papers at startup. Keep interaction timeouts short.
       await page.waitForSelector('.paper, #toast.error', {timeout: 30000});
       assert.equal(await page.locator('.paper').count(), 3, 'Load all sample PDFs before bookmarking');
       return page;
@@ -38,11 +38,27 @@ const key = 'researchlens-bookmarks';
     assert.deepEqual(await saved(phone), []);
     await desktop.click('#back');
     await desktop.waitForSelector('.paper');
+    // Hold the lock while a keyboard user saves and then undoes the same bookmark.
+    await desktop.evaluate(k => new Promise(ready => {
+      navigator.locks.request(k, () => new Promise(release => {
+        window.releaseBookmarkLock = release;
+        ready();
+      }));
+    }), key);
+    await mark(phone, 1);
+    const forest = phone.locator('.bookmark').nth(1);
+    assert.equal(await forest.getAttribute('aria-pressed'), 'true');
+    await mark(phone, 1);
+    assert.equal(await forest.getAttribute('aria-pressed'), 'false');
+    await desktop.evaluate(() => window.releaseBookmarkLock());
+    await phone.evaluate(k => navigator.locks.request(k, () => {}), key);
+    assert.deepEqual(await saved(phone), [], 'Undo while the first save is queued');
     await Promise.all([mark(desktop, 0), mark(phone, 2)]);
     await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,key);
     await desktop.reload();
     await desktop.waitForSelector('.paper');
     assert.equal(await desktop.locator('.bookmark[aria-pressed=true]').count(), 2);
+    assert.equal(await desktop.locator('.bookmark').nth(1).getAttribute('aria-pressed'), 'false');
     await desktop.setInputFiles('#fileInput', require('node:path').join(__dirname, '../assets/samples/glacier.pdf'));
     await desktop.waitForSelector('.remove');
     await phone.selectOption('#librarySelect','personal');
