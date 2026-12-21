@@ -22,6 +22,7 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 - Try three original two-page examples in **Sample papers**. Switch to **My papers** for your own collection.
 - Save papers, switch between grid and list views, and follow summary links to their source pages.
 - Bookmarks update across tabs in the same browser profile and origin. Browsers with Web Locks serialize simultaneous saves. Press the bookmark button again to undo a save even while another tab is writing. If storage is unavailable, bookmarks stay in the current tab only.
+- Removing a PDF updates the library even if another tab is saving bookmarks. Focus moves to the next available title, or to **Add PDFs** when the library is empty. Removing the last saved paper in **Saved papers** focuses the **Library** link. Canceling keeps focus on the removal button.
 - To see PDFs added or removed in another tab, switch back to **My papers** or reload the page.
 
 - Import multiple text-based PDFs by file picker or drag and drop.

@@ -38,23 +38,31 @@ const key = 'researchlens-bookmarks';
     assert.deepEqual(await saved(phone), []);
     await desktop.click('#back');
     await desktop.waitForSelector('.paper');
-    // Hold the lock while a keyboard user saves and then undoes the same bookmark.
-    await desktop.evaluate(k => new Promise(ready => {
+    // Queue actual writes behind a lock instead of relying on keyboard event timing.
+    const holdWrites = () => desktop.evaluate(k => new Promise(ready => {
       navigator.locks.request(k, () => new Promise(release => {
         window.releaseBookmarkLock = release;
         ready();
       }));
     }), key);
+    const releaseWrites = async () => {
+      await desktop.evaluate(() => window.releaseBookmarkLock());
+      await phone.evaluate(k => navigator.locks.request(k, () => {}), key);
+    };
+    await holdWrites();
     await mark(phone, 1);
     const forest = phone.locator('.bookmark').nth(1);
     assert.equal(await forest.getAttribute('aria-pressed'), 'true');
     await mark(phone, 1);
     assert.equal(await forest.getAttribute('aria-pressed'), 'false');
-    await desktop.evaluate(() => window.releaseBookmarkLock());
-    await phone.evaluate(k => navigator.locks.request(k, () => {}), key);
+    await releaseWrites();
     assert.deepEqual(await saved(phone), [], 'Undo while the first save is queued');
-    await Promise.all([mark(desktop, 0), mark(phone, 2)]);
-    await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,key);
+    await holdWrites();
+    await mark(desktop, 0);
+    await mark(phone, 2);
+    assert.deepEqual(await saved(phone), [], 'Neither write should bypass the lock');
+    await releaseWrites();
+    assert.deepEqual((await saved(phone)).sort(), ['sample-atmosphere', 'sample-glacier']);
     await desktop.reload();
     await desktop.waitForSelector('.paper');
     assert.equal(await desktop.locator('.bookmark[aria-pressed=true]').count(), 2);
@@ -65,9 +73,15 @@ const key = 'researchlens-bookmarks';
     await phone.waitForSelector('.remove');
     await mark(phone, 0);
     await desktop.waitForSelector('.bookmark[aria-pressed=true]');
+    await holdWrites();
     await desktop.click('.remove');
     await desktop.click('[value=remove]');
     await desktop.waitForSelector('.empty');
+    await desktop.waitForSelector('#dropzone:focus');
+    await desktop.selectOption('#librarySelect', 'samples');
+    await releaseWrites();
+    assert.equal(await desktop.inputValue('#librarySelect'), 'samples');
+    assert.deepEqual((await saved(phone)).sort(), ['sample-atmosphere', 'sample-glacier']);
     await phone.selectOption('#librarySelect','samples');
     await phone.waitForSelector('.paper:nth-child(3)');
     assert.equal(await phone.locator('.bookmark[aria-pressed=true]').count(), 2);

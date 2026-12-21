@@ -333,11 +333,12 @@ function render() {
   $('#back').hidden = library;
   $('.collection').classList.toggle('choose', library);
   librarySelect.hidden = !library;
-  $('#viewControls').hidden = !cards;
   $('#libraryStats').hidden = library;
   $('#libraryStats').textContent = `${names.library} · ${plural(papers.length, 'paper')} · ${plural(papers.reduce((n, p) => n + p.pageCount, 0), 'page')} · ${plural(index.docs.length, 'passage')}`;
   document.title = names[view] + ' — ResearchLens AI';
   content.innerHTML = cards ? renderLibrary() : view === 'search' ? renderSearch() : renderInsights();
+  // On mobile the sort controls share their space with the Library link.
+  $('#viewControls').hidden = !cards || !content.querySelector('.paper');
 }
 
 function changeLayout(list) {
@@ -375,8 +376,9 @@ async function addFiles(fileList) {
   toast(success + failures.slice(0, 2).join(' ') + extra, failures.length > 0);
 }
 
-function removePaper(paper) {
+function removePaper(paper, opener) {
   if (paper.sample) return;
+  const position = [...content.querySelectorAll('.remove')].indexOf(opener);
   const dialog = $('#removeDialog');
   $('#removeName').textContent = paper.title;
   dialog.returnValue = '';
@@ -384,10 +386,20 @@ function removePaper(paper) {
     if (dialog.returnValue !== 'remove') return;
     try {
       if (db) await transact(db, 'readwrite', (store) => store.delete(paper.id));
-      await updateBookmark(paper.id, false);
       personal = personal.filter((item) => item.id !== paper.id);
-      await chooseLibrary('personal', view);
+      // The PDF is already deleted. A queued bookmark write must not delay the
+      // library update or switch the user back after they choose another library.
+      const restoreFocus = document.activeElement === opener || document.activeElement === document.body;
+      if (librarySelect.value === 'personal') {
+        await chooseLibrary('personal', view);
+        if (restoreFocus && (view === 'library' || view === 'saved')) {
+          const titles = content.querySelectorAll('.paper h3 button');
+          const next = titles[Math.min(position, titles.length - 1)];
+          (next || $(view === 'saved' ? '#back' : '#dropzone')).focus();
+        }
+      }
       toast('Removed ' + paper.title + '.');
+      await updateBookmark(paper.id, false);
     } catch {
       toast('Could not remove the paper. Please try again.', true);
     }
@@ -438,7 +450,7 @@ document.addEventListener('click', (event) => {
   if (!paper) return;
   switch (target.dataset.action) {
     case 'save': updateBookmark(paper.id, !saved.has(paper.id)); break;
-    case 'remove': removePaper(paper); break;
+    case 'remove': removePaper(paper, target); break;
     case 'read': openReader(paper, Number(target.dataset.page || 1)); break;
     case 'summary': openReader(paper, 1, true); break;
   }
