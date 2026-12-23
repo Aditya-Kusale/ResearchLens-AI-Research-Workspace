@@ -78,8 +78,14 @@ await click('[data-compare="temperature"]');
 assert.equal(await text('[data-compare][aria-pressed="true"]'), 'temperature');
 assert(await n('.mention button') >= 2);
 await click('.mention button'); await wait('#readerCanvas'); await page.keyboard.press('Escape');
-await click('.topics [data-term]');await wait('.results');
-await click('#back');
+async function checkTopicFocus() {
+  await $('.topics [data-term]').first().press('Enter');
+  await wait('.results');
+  assert.equal(await n('#sectionTitle:focus'), 1, 'Move from the removed topic to the results heading');
+  await $('#back').press('Enter');
+  assert.equal(await n('#pageTitle:focus'), 1, 'Return to the library heading');
+}
+await checkTopicFocus();
 await click('#list');await wait('.list .paper');await $('#sort').selectOption('oldest'); assert.match(await text('.paper h3'),/cold air/);
 
 console.log('Search, bookmarks, sorting and compare work.');
@@ -120,6 +126,8 @@ await click('.remove');await click('[value="remove"]');await wait('.empty');
 await wait('#back:focus');
 await page.reload();await wait('#library[aria-busy="false"]');
 await click('nav a[href="#library"]');assert.equal(await n('.paper'),3);
+await click('nav a[href="#insights"]');await wait('.topics');
+await checkTopicFocus();
 await click('nav a[href="#insights"]');await wait('.topics');
 for(const width of [320,390,440,675,700,768,815,940,1024,1280,1440]){
  await page.setViewportSize({width,height:750});

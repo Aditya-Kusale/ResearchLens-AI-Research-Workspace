@@ -2,7 +2,7 @@
 
 **[Open dashboard](https://aditya-kusale.github.io/ResearchLens-AI-Research-Workspace/)** · [Compare papers](https://aditya-kusale.github.io/ResearchLens-AI-Research-Workspace/#insights)
 
-Choose **Compare** while the sample PDFs load. The comparison stays open when the papers arrive. Select a term to see counts and jump to the first matching page.
+Choose **Compare** while the sample PDFs load. The comparison stays open when the papers arrive. Select a term to see counts and jump to the first matching page. Activating a shared or distinct term moves keyboard focus to **Matching passages**. The **Library** return link moves focus back to **Explore your papers**.
 
 ResearchLens AI is a private, browser-based research workspace for exploring papers. Import PDFs, find relevant passages with page-level citations, create extractive summaries, and compare themes across your collection—all stored locally in your browser.
 

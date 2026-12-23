@@ -433,6 +433,7 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     if (location.hash !== target.hash) history.pushState(null, '', target.hash);
     navigate(target.hash.slice(1));
+    if (target.id === 'back') $('#pageTitle').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   if (target.hasAttribute('data-import')) fileInput.click();
@@ -444,7 +445,11 @@ document.addEventListener('click', (event) => {
     $('#mentions').innerHTML = termRows(target.dataset.compare);
     return;
   }
-  if (target.dataset.term) search(target.dataset.term);
+  if (target.dataset.term) {
+    search(target.dataset.term);
+    if (view === 'search') $('#sectionTitle').focus();
+    return;
+  }
   if (!target.dataset.action) return;
   const paper = papers.find(({ id }) => id === target.closest('[data-id]').dataset.id);
   if (!paper) return;
