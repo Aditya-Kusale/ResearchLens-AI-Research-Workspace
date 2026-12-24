@@ -19,12 +19,14 @@ const key = 'researchlens-bookmarks';
       return page;
     };
     const [desktop, phone] = await Promise.all([open(1366), open(390)]);
-    const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key);
+    const saved = page => page.evaluate(k => Object.keys(localStorage)
+      .filter(name => name.startsWith(k + ':') && localStorage.getItem(name) === '1')
+      .map(name => name.slice(k.length + 1)), key);
     const mark = (page, i) => page.locator('.bookmark').nth(i).press('Enter');
     await mark(desktop, 0);
-    await desktop.waitForFunction(k => localStorage.getItem(k), key);
+    await phone.waitForSelector('.bookmark[aria-pressed=true]');
     await mark(phone, 1);
-    await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===2,key);
+    await phone.evaluate(k => navigator.locks.request(k, () => {}), key);
     assert.equal((await saved(phone)).length, 2, 'Saving in another tab must preserve the first bookmark');
     await desktop.click('nav a[href="#saved"]');
     await desktop.waitForSelector('.paper:nth-child(2)');
@@ -57,12 +59,22 @@ const key = 'researchlens-bookmarks';
     assert.equal(await forest.getAttribute('aria-pressed'), 'false');
     await releaseWrites();
     assert.deepEqual(await saved(phone), [], 'Undo while the first save is queued');
-    await holdWrites();
-    await mark(desktop, 0);
-    await mark(phone, 2);
-    assert.deepEqual(await saved(phone), [], 'Neither write should bypass the lock');
-    await releaseWrites();
-    assert.deepEqual((await saved(phone)).sort(), ['sample-atmosphere', 'sample-glacier']);
+    // Web Locks can release before another tab receives its storage event.
+    // Exercise simultaneous saves and removals, checking both tabs after propagation.
+    for (let round = 0; round < 9; round++) {
+      const both = ['sample-atmosphere', 'sample-glacier'];
+      const before = round % 2 ? both : [];
+      const after = round % 2 ? [] : both;
+      await holdWrites();
+      await Promise.all([mark(desktop, 0), mark(phone, 2)]);
+      assert.deepEqual((await saved(phone)).sort(), before, 'Neither write should bypass the lock');
+      await releaseWrites();
+      for (const page of [desktop, phone]) {
+        await page.waitForFunction(count =>
+          document.querySelectorAll('.bookmark[aria-pressed=true]').length === count, after.length);
+        assert.deepEqual((await saved(page)).sort(), after);
+      }
+    }
     await desktop.reload();
     await desktop.waitForSelector('.paper');
     assert.equal(await desktop.locator('.bookmark[aria-pressed=true]').count(), 2);
@@ -81,12 +93,24 @@ const key = 'researchlens-bookmarks';
     await desktop.selectOption('#librarySelect', 'samples');
     await releaseWrites();
     assert.equal(await desktop.inputValue('#librarySelect'), 'samples');
+    await phone.waitForFunction(() => !document.querySelector('.bookmark[aria-pressed=true]'));
     assert.deepEqual((await saved(phone)).sort(), ['sample-atmosphere', 'sample-glacier']);
     await phone.selectOption('#librarySelect','samples');
     await phone.waitForSelector('.paper:nth-child(3)');
     assert.equal(await phone.locator('.bookmark[aria-pressed=true]').count(), 2);
     await phone.selectOption('#librarySelect','personal');
     await phone.waitForSelector('.empty');
+    // An existing bookmark can be removed without rewriting the legacy list.
+    await phone.evaluate(k => localStorage.setItem(k, '["sample-forest"]'), key);
+    await phone.reload();
+    await phone.waitForSelector('.paper:nth-child(3)');
+    assert.equal(await phone.locator('.bookmark[aria-pressed=true]').count(), 3);
+    await mark(phone, 1);
+    await phone.evaluate(k => navigator.locks.request(k, () => {}), key);
+    await phone.reload();
+    await phone.waitForSelector('.paper:nth-child(3)');
+    assert.equal(await phone.locator('.bookmark[aria-pressed=true]').count(), 2);
+    assert.equal(await phone.evaluate(k => localStorage.getItem(k), key), '["sample-forest"]');
     await phone.evaluate(k=>localStorage.setItem(k,'damaged'),key);
     await phone.selectOption('#librarySelect','samples');
     await phone.waitForSelector('.paper');

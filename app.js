@@ -11,6 +11,7 @@ const librarySelect = $('#librarySelect');
 const question = $('#question');
 const fileInput = $('#fileInput');
 const storageKey = 'researchlens-bookmarks';
+const bookmarkPrefix = storageKey + ':';
 let saved = new Set();
 const pendingBookmarks = new Map();
 let temporaryBookmarks = false;
@@ -37,12 +38,23 @@ function toast(message, error = false, persistent = false) {
   if (!persistent) toastTimer = setTimeout(() => region.classList.remove('show'), error ? 6800 : 3200);
 }
 
-function readBookmarks() {
+function legacyBookmarks() {
   const ids = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
   if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string')) {
     throw new Error('Invalid bookmark list');
   }
   return new Set(ids);
+}
+
+function readBookmarks() {
+  const ids = legacyBookmarks();
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(bookmarkPrefix)) continue;
+    const id = key.slice(bookmarkPrefix.length);
+    if (localStorage.getItem(key) === '1') ids.add(id);
+    else ids.delete(id);
+  }
+  return ids;
 }
 
 function refreshBookmarks() {
@@ -73,12 +85,13 @@ async function updateBookmark(id, selected) {
     if (selected) list.add(id);
     else list.delete(id);
   };
-  // Merge only this paper's change, even if a storage event is still queued.
+  // A different tab's storage snapshot can lag behind a Web Lock release.
+  // Write only this paper, leaving the original list intact for existing users.
   const write = () => {
-    const latest = readBookmarks();
-    apply(latest);
-    localStorage.setItem(storageKey, JSON.stringify([...latest]));
-    saved = latest;
+    const key = bookmarkPrefix + id;
+    if (legacyBookmarks().has(id) === selected) localStorage.removeItem(key);
+    else localStorage.setItem(key, selected ? '1' : '0');
+    apply(saved);
   };
   try {
     if (temporaryBookmarks) apply(saved);
@@ -100,7 +113,8 @@ async function updateBookmark(id, selected) {
 }
 
 window.addEventListener('storage', event => {
-  if (temporaryBookmarks || (event.key !== storageKey && event.key !== null)) return;
+  if (temporaryBookmarks) return;
+  if (event.key !== null && event.key !== storageKey && !event.key.startsWith(bookmarkPrefix)) return;
   try {
     saved = readBookmarks();
   } catch {
