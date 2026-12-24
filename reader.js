@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 
 const dialog = document.querySelector('#readerDialog');
 const canvas = dialog.querySelector('canvas');
+const readerBody = dialog.querySelector('.reader-body');
 const message = dialog.querySelector('#readerMessage');
 const label = dialog.querySelector('#readerPageLabel');
 const summary = dialog.querySelector('#summary');
@@ -29,7 +30,7 @@ function selectView(asSummary) {
   summary.hidden = !asSummary;
   canvas.hidden = true;
   message.textContent = '';
-  dialog.querySelector('.reader-body').scrollTo(0, 0);
+  readerBody.scrollTo(0, 0);
 }
 
 function showSummary() {
@@ -110,6 +111,8 @@ summary.onclick = (event) => {
 };
 dialog.onkeydown = (event) => {
   if (!summary.hidden || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  // Let the browser pan a wide page without switching to another page.
+  if (event.target === readerBody && readerBody.scrollWidth > readerBody.clientWidth) return;
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.preventDefault();
   if (event.key === 'ArrowLeft') prev.click();
   if (event.key === 'ArrowRight') next.click();

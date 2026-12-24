@@ -278,6 +278,7 @@ dialog::backdrop { background: #14203bb0; }
 .reader-bar { padding-block: 10px; }
 .reader-controls { gap: 4px; }
 .reader-controls span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.reader-body:focus-visible { outline-offset: -3px; }
 .reader-body { flex: 1; overflow: auto; background: #e8ebf3; text-align: center; }
 #readerMessage:empty { display: none; }
 #readerCanvas { width: calc(100% - 36px); margin: 18px; box-shadow: 0 2px 8px #26345030; }

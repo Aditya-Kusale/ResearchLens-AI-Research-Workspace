@@ -46,7 +46,19 @@ assert.equal(await text('#readerPageLabel'),'1 / 2');
 assert(await $('#nextPage').evaluate(el=>el.matches(':focus')));
 await page.keyboard.press('Enter'); await wait('#readerCanvas');
 
-await click('#zoom');assert(await $('#readerCanvas').evaluate(c=>c.classList.contains('large')));
+async function checkZoomPan() {
+  const original = await text('#readerPageLabel');
+  await $('#zoom').press('Enter');
+  assert(await $('#readerCanvas').evaluate(c=>c.classList.contains('large')));
+  await page.keyboard.press('Tab');
+  await wait('.reader-body:focus');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('.reader-body').scrollLeft > 0);
+  assert.equal(await text('#readerPageLabel'), original, 'Panning should keep the current page');
+  await page.keyboard.press('Shift+Tab');
+  await wait('#zoom:focus');
+}
+await checkZoomPan();
 await page.keyboard.press('ArrowLeft');await wait('#readerCanvas'); assert.equal(await text('#readerPageLabel'),'1 / 2');
 await click('#summaryView');await wait('#summary .link');
 await $('#summary .link').first().press('Enter'); await wait('#readerCanvas');
@@ -120,6 +132,7 @@ console.log('Imports, drag and drop, isolation, persistence, input errors, remov
 await page.setViewportSize({width:390,height:844});
 await click('.paper-actions button');await wait('#summary .link');
 await click('#summary .link');await wait('#readerCanvas');
+await checkZoomPan();
 await click('[aria-label="Close reader"]');await click('#list');
 await click('.bookmark');await click('nav a[href="#saved"]');assert.equal(await n('.paper'),1);
 await click('.remove');await click('[value="remove"]');await wait('.empty');
