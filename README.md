@@ -69,7 +69,7 @@ node tests/workspace.cjs
 node tests/bookmarks.cjs
 ```
 
-Set `RESEARCHLENS_URL` to use another server or `CHROMIUM_PATH` for a local browser. The tests exercise imports, reading, search, comparison, bookmarks, reloads, restricted storage and mobile layouts in isolated browser contexts.
+Set `RESEARCHLENS_URL` to use another server or `CHROMIUM_PATH` for a local browser. The tests exercise imports, rapid switching between PDFs, reading, search, comparison, bookmarks, reloads, restricted storage and mobile layouts in isolated browser contexts.
 
 ## Next steps toward the full platform
 

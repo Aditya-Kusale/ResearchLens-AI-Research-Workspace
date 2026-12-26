@@ -63,8 +63,17 @@ await page.keyboard.press('ArrowLeft');await wait('#readerCanvas'); assert.equal
 await click('#summaryView');await wait('#summary .link');
 await $('#summary .link').first().press('Enter'); await wait('#readerCanvas');
 assert(await $('#pdfView').evaluate(el=>el.matches(':focus')), 'Focus PDF after following a summary citation');
+// Reopen before the browser dispatches the first dialog's queued close event.
+await page.evaluate(() => {
+  document.querySelector('#readerDialog').close();
+  document.querySelectorAll('.paper h3 button')[1].click();
+});
+await wait('#readerCanvas');
+assert.equal(await text('#readerTitle'), await $('.paper h3 button').nth(1).textContent());
+await click('#summaryView');
+await wait('#summary .link');
 await page.keyboard.press('Escape');
-console.log("Reader, preview, citations and summary work.");
+console.log("Reader, rapid switching, preview, citations and summary work.");
 await $('#question').fill('snow temperature elevation cover record ground summer slope cold trees valley glaciers');
 await page.keyboard.press('Enter');
 await wait('#later');

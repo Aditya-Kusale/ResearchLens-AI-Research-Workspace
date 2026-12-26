@@ -15,6 +15,8 @@ const zoom = dialog.querySelector('#zoom');
 let current;
 
 export function openReader(paper, page = 1, asSummary = false) {
+  // The previous dialog's close event may still be queued.
+  if (current) releaseReader();
   current = { paper, page };
   dialog.querySelector('h2').textContent = paper.title;
   dialog.showModal();
@@ -117,11 +119,15 @@ dialog.onkeydown = (event) => {
   if (event.key === 'ArrowLeft') prev.click();
   if (event.key === 'ArrowRight') next.click();
 };
-dialog.onclose = () => {
+function releaseReader() {
   if (!current.busy) current.pdf?.loadingTask.destroy();
   current = null;
   summaryView.disabled = false;
   canvas.width = 0;
   canvas.removeAttribute('aria-label');
   summary.replaceChildren();
+}
+
+dialog.onclose = () => {
+  if (!dialog.open && current) releaseReader();
 };
