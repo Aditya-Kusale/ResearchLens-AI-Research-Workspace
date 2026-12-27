@@ -65,6 +65,12 @@ function refreshBookmarks() {
       button.setAttribute('aria-pressed', saved.has(button.closest('[data-id]').dataset.id));
     }
   } else if (view === 'saved') {
+    // Keep the opener attached until the dialog restores keyboard focus.
+    const reader = $('#readerDialog');
+    if (reader.open) {
+      reader.addEventListener('close', refreshBookmarks, { once: true });
+      return;
+    }
     const active = document.activeElement;
     const card = active.closest('.paper');
     const position = [...content.querySelectorAll('.paper')].indexOf(card);

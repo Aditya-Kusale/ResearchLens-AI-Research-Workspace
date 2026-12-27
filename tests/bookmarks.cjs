@@ -30,6 +30,21 @@ const key = 'researchlens-bookmarks';
     assert.equal((await saved(phone)).length, 2, 'Saving in another tab must preserve the first bookmark');
     await desktop.click('nav a[href="#saved"]');
     await desktop.waitForSelector('.paper:nth-child(2)');
+    // A bookmark change in the other tab must not orphan the reader's opener.
+    await desktop.locator('.paper-actions [data-action="read"]').nth(1).press('Enter');
+    await desktop.waitForSelector('#readerCanvas');
+    await desktop.evaluate(() => {
+      window.addEventListener('storage', () => { window.bookmarkChanged = true; }, {once:true});
+    });
+    await mark(phone, 2);
+    await desktop.waitForFunction(() => window.bookmarkChanged);
+    await desktop.keyboard.press('Escape');
+    await desktop.waitForSelector('.paper:nth-child(3)');
+    assert(await desktop.locator('.paper-actions [data-action="read"]').nth(1).evaluate(
+      button => button.matches(':focus')), 'Return to Read after another tab saves a paper');
+    await mark(phone, 2);
+    await desktop.waitForFunction(()=>document.querySelectorAll('.paper').length===2);
+
     await desktop.locator('.bookmark').first().focus();
     await mark(phone, 0);
     await desktop.waitForFunction(()=>document.querySelectorAll('.paper').length===1);
