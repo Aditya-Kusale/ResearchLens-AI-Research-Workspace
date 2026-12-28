@@ -481,7 +481,17 @@ document.addEventListener('click', (event) => {
   }
 });
 
-window.onpopstate = () => navigate(location.hash.slice(1));
+window.onpopstate = () => {
+  const dialog = $('dialog[open]');
+  // A dialog belongs to the view being left. Never confirm removal on Back.
+  dialog?.close('cancel');
+  navigate(location.hash.slice(1));
+  if (dialog) {
+    // Let browser fragment navigation finish before placing focus.
+    const heading = $(view === 'library' ? '#pageTitle' : '#sectionTitle');
+    requestAnimationFrame(() => heading.focus());
+  }
+};
 $('#help').onclick = () => $('#helpDialog').showModal();
 $('#askForm').onsubmit = (event) => {
   event.preventDefault();
