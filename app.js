@@ -57,6 +57,12 @@ function readBookmarks() {
   return ids;
 }
 
+function refreshAfterDialog(event) {
+  // Confirmed removal refreshes the library after the IndexedDB transaction.
+  if (event.target.id === 'removeDialog' && event.target.returnValue === 'remove') return;
+  refreshBookmarks();
+}
+
 function refreshBookmarks() {
   // Keep this tab's latest choices visible while another tab holds the lock.
   for (const apply of pendingBookmarks.values()) apply(saved);
@@ -66,9 +72,9 @@ function refreshBookmarks() {
     }
   } else if (view === 'saved') {
     // Keep the opener attached until the dialog restores keyboard focus.
-    const reader = $('#readerDialog');
-    if (reader.open) {
-      reader.addEventListener('close', refreshBookmarks, { once: true });
+    const dialog = $('#readerDialog[open], #removeDialog[open]');
+    if (dialog) {
+      dialog.addEventListener('close', refreshAfterDialog, { once: true });
       return;
     }
     const active = document.activeElement;
@@ -421,6 +427,7 @@ function removePaper(paper, opener) {
       toast('Removed ' + paper.title + '.');
       await updateBookmark(paper.id, false);
     } catch {
+      refreshBookmarks();
       toast('Could not remove the paper. Please try again.', true);
     }
   };

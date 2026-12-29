@@ -100,6 +100,23 @@ const key = 'researchlens-bookmarks';
     await phone.waitForSelector('.remove');
     await mark(phone, 0);
     await desktop.waitForSelector('.bookmark[aria-pressed=true]');
+    // Removing a bookmark elsewhere must not detach an open confirmation's opener.
+    await desktop.click('nav a[href="#saved"]');
+    await desktop.locator('.remove').press('Enter');
+    await desktop.waitForSelector('#removeDialog[open]');
+    await desktop.evaluate(() => {
+      window.bookmarkChanged = false;
+      window.addEventListener('storage', () => { window.bookmarkChanged = true; }, {once:true});
+    });
+    await mark(phone, 0);
+    await desktop.waitForFunction(() => window.bookmarkChanged);
+    assert.equal(await desktop.locator('.remove').count(), 1, 'Keep the opener until cancellation');
+    await desktop.keyboard.press('Escape');
+    await desktop.waitForSelector('#back:focus');
+    await mark(phone, 0);
+    await desktop.waitForSelector('.remove');
+    await desktop.click('nav a[href="#library"]');
+    await desktop.waitForSelector('.bookmark[aria-pressed=true]');
     await holdWrites();
     await desktop.click('.remove');
     await desktop.click('[value=remove]');
