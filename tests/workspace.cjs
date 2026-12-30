@@ -76,7 +76,18 @@ await page.keyboard.press('Escape');
 console.log("Reader, rapid switching, preview, citations and summary work.");
 await $('#question').fill('snow temperature elevation cover record ground summer slope cold trees valley glaciers');
 await page.keyboard.press('Enter');
+async function checkPageNames(selector, titleSelector) {
+  const rows = page.locator(selector).filter({has: page.locator('button[data-page]')});
+  assert(await rows.count() > 0);
+  for (const row of await rows.all()) {
+    const number = await row.locator('button[data-page]').getAttribute('data-page');
+    const title = await row.locator(titleSelector).innerText();
+    const name = `Page ${number} of ${title}`;
+    assert.equal(await row.getByRole('button', {name, exact:true}).count(), 1, name);
+  }
+}
 await wait('#later');
+await checkPageNames('.results article', 'h3');
 await click('#later');
 await wait('#earlier:enabled');
 await click('#earlier');
@@ -98,6 +109,7 @@ assert.equal(await n('.mention'), 3);
 await click('[data-compare="temperature"]');
 assert.equal(await text('[data-compare][aria-pressed="true"]'), 'temperature');
 assert(await n('.mention button') >= 2);
+await checkPageNames('.mention', '.mention-title');
 await click('.mention button'); await wait('#readerCanvas'); await page.keyboard.press('Escape');
 async function checkTopicFocus() {
   await page.goto(new URL('#library', url).href);

@@ -285,7 +285,7 @@ function renderSearch() {
     <article data-id="${escapeHtml(result.paperId)}">
       <h3>${escapeHtml(result.paperTitle)}</h3>
       <p>${highlight(result.text)}</p>
-      <button class="link" data-action="read" data-page="${result.page}">${icon('file')}Page ${result.page} ${icon('arrow')}</button>
+      <button class="link" data-action="read" data-page="${result.page}" aria-label="Page ${result.page} of ${escapeHtml(result.paperTitle)}">${icon('file')}Page ${result.page} ${icon('arrow')}</button>
     </article>`).join('')}</div>`;
 }
 
@@ -311,7 +311,7 @@ function termRows(term) {
       <span class="mention-title">${escapeHtml(paper.title)}</span>
       <span class="meter" aria-hidden="true"><span style="width:${100 * count / max}%"></span></span>
       <strong>${plural(count, 'mention')}</strong>
-      ${page ? `<button class="link" data-action="read" data-page="${page}">Page ${page} ${icon('arrow')}</button>` : '<span class="absent">No match</span>'}
+      ${page ? `<button class="link" data-action="read" data-page="${page}" aria-label="Page ${page} of ${escapeHtml(paper.title)}">Page ${page} ${icon('arrow')}</button>` : '<span class="absent">No match</span>'}
     </div>`;
   }).join('');
 }
