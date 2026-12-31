@@ -97,10 +97,10 @@
         <p>Imports and bookmarks are stored in this browser only. Clearing site data removes them. Keep a separate copy of your original files.</p>
       </div>
     </dialog>
-    <dialog id="removeDialog" aria-labelledby="removeTitle">
+    <dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeDetails">
       <form method="dialog">
         <h2 id="removeTitle">Remove paper?</h2>
-        <p>This will delete <strong id="removeName"></strong> and its extracted text from this browser.</p>
+        <p id="removeDetails">This will delete <strong id="removeName"></strong> and its extracted text from this browser.</p>
         <div class="actions">
           <button class="secondary" value="cancel">Cancel</button>
           <button class="primary danger" value="remove">Remove</button>

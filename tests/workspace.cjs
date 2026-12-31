@@ -189,6 +189,25 @@ for(const width of [320,390,440,675,700,768,815,940,1024,1280,1440]){
  await page.setViewportSize({width,height:750});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
 }
+// PDF metadata can give different files identical titles.
+await click('nav a[href="#library"]');
+const pdf = require('node:fs').readFileSync(path+'glacier.pdf');
+await $('#fileInput').setInputFiles(['draft.pdf', 'final.pdf'].map(name =>
+  ({name, mimeType:'application/pdf', buffer:pdf})));
+await wait('.paper:nth-child(2) .remove');
+assert.equal(new Set(await $('.paper h3').allTextContents()).size, 1);
+for (const width of [1440,320]) {
+  await page.setViewportSize({width,height:800});
+  const draft = $('.paper').filter({hasText:'draft.pdf'});
+  await draft.getByRole('button', {name:/Remove .*draft\.pdf/}).press('Enter');
+  await wait('#removeDialog[open]');
+  assert.match(await text('#removeName'), /draft\.pdf/);
+  assert(await $('#removeDialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  if (width === 1440) await page.keyboard.press('Escape');
+}
+await click('[value="remove"]');
+await page.waitForFunction(()=>document.querySelectorAll('.paper').length===1);
+assert.equal(await text('.filename'), 'final.pdf');
 assert.equal(errors.length,0);assert.equal(requests.length,0);
 console.log('Mobile and viewport sweep passed. No remote requests, no console errors.');
 const restricted=await browser.newPage();

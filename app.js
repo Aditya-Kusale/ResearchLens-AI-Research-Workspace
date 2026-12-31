@@ -235,12 +235,13 @@ function paperCard(paper) {
       <div class="cover ${cover}"></div>
       <div class="copy">
         <h3><button data-action="read" title="${title}">${title}</button></h3>
+        ${paper.sample ? '' : `<small class="filename" dir="auto">${escapeHtml(paper.name)}</small>`}
         <p>${icon('file')}${plural(paper.pageCount, 'page')} <span>·</span> ${plural(paper.passages.length, 'passage')}</p>
       </div>
       <button class="bookmark icon" aria-label="Bookmark ${title}" title="Bookmark paper" aria-pressed="${saved.has(paper.id)}" data-action="save">${icon('bookmark')}</button>
       <div class="paper-actions">
         <button class="link" data-action="summary" aria-label="Summary of ${title}">${icon('summary')}Summary</button>
-        ${paper.sample ? '' : `<button class="icon remove" data-action="remove" title="Remove paper" aria-label="Remove ${title}">${icon('trash')}</button>`}
+        ${paper.sample ? '' : `<button class="icon remove" data-action="remove" title="Remove paper" aria-label="Remove ${title} (${escapeHtml(paper.name)})">${icon('trash')}</button>`}
         <button class="link" data-action="read" aria-label="Read ${title}">Read ${icon('arrow')}</button>
       </div>
     </article>`;
@@ -406,7 +407,7 @@ function removePaper(paper, opener) {
   if (paper.sample) return;
   const position = [...content.querySelectorAll('.remove')].indexOf(opener);
   const dialog = $('#removeDialog');
-  $('#removeName').textContent = paper.title;
+  $('#removeName').textContent = paper.title + ' (' + paper.name + ')';
   dialog.returnValue = '';
   dialog.onclose = async () => {
     if (dialog.returnValue !== 'remove') return;

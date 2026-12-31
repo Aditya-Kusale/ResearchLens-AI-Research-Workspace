@@ -177,6 +177,7 @@ article, .empty { background: white; border: 1px solid var(--line); border-radiu
 .copy h3 button::after { position: absolute; content: ""; inset: 0; }
 .copy h3 button:focus-visible { outline: none; }
 .paper:has(h3 button:focus-visible) { outline: 3px solid #7191ff; outline-offset: 3px; }
+.copy .filename { display: block; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
 .copy p { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin-top: 9px; }
 .copy p span { padding: 0 2px; }
 .copy p svg { width: 16px; height: 16px; }
