@@ -17,7 +17,7 @@ ResearchLens AI is a private, browser-based research workspace for exploring pap
 
 ## What works
 
-- Search results show five passages per page. In search results and **Compare**, screen readers announce the paper title alongside each page number. **Download all passages** saves every ranked match with the query, paper title and source page in a plain text file on your device.
+- Search results show five passages per page. If papers share a title, their filenames appear in search, comparisons, the reader and downloaded citations. Check those filenames before sharing notes. In search results and **Compare**, screen readers announce the paper title alongside each page number. **Download all passages** saves every ranked match with the query, paper title and source page in a plain text file on your device.
 
 - Try three original two-page examples in **Sample papers**. Switch to **My papers** for your own collection. The library and removal dialog show the original filename so you can distinguish versions with the same PDF title.
 - Save papers, switch between grid and list views, and follow summary links to their source pages.

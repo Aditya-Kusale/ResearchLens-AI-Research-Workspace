@@ -174,7 +174,14 @@ async function chooseLibrary(name, route = 'library', refresh = false) {
       librarySelect.value = 'personal';
     }
   }
-  papers = librarySelect.value === 'samples' ? samples : personal;
+  const collection = librarySelect.value === 'samples' ? samples : personal;
+  // Recompute labels when the library changes, without editing stored PDF metadata.
+  const counts = new Map();
+  for (const {title} of collection) counts.set(title, (counts.get(title) || 0) + 1);
+  papers = collection.map(paper => ({
+    ...paper,
+    citationTitle: counts.get(paper.title) > 1 ? paper.title + ' (' + paper.name + ')' : paper.title,
+  }));
   index = buildIndex(papers);
   librarySelect.disabled = false;
   document.querySelectorAll('[data-import]').forEach((button) => button.disabled = false);
@@ -309,10 +316,10 @@ function termRows(term) {
     const cover = paper.sample ? paper.cover : covers[paper.id.charCodeAt(0) % covers.length];
     return `<div class="mention" data-id="${escapeHtml(paper.id)}">
       <span class="mini-cover ${cover}" aria-hidden="true"></span>
-      <span class="mention-title">${escapeHtml(paper.title)}</span>
+      <span class="mention-title">${escapeHtml(paper.citationTitle)}</span>
       <span class="meter" aria-hidden="true"><span style="width:${100 * count / max}%"></span></span>
       <strong>${plural(count, 'mention')}</strong>
-      ${page ? `<button class="link" data-action="read" data-page="${page}" aria-label="Page ${page} of ${escapeHtml(paper.title)}">Page ${page} ${icon('arrow')}</button>` : '<span class="absent">No match</span>'}
+      ${page ? `<button class="link" data-action="read" data-page="${page}" aria-label="Page ${page} of ${escapeHtml(paper.citationTitle)}">Page ${page} ${icon('arrow')}</button>` : '<span class="absent">No match</span>'}
     </div>`;
   }).join('');
 }
@@ -341,7 +348,7 @@ function renderInsights() {
       <article><h3>Distinct terms</h3><p>Prominent in just one paper. Check the passages to see how each term is used.</p>${tags(distinct)}</article>
       <article><h3>Differences in coverage</h3><p>These terms appear less often in the named paper than in others.</p>
         ${gaps.map(({ paper, absent }) => `<div data-id="${escapeHtml(paper.id)}">
-          <button class="link" data-action="read">${escapeHtml(paper.title)} ${icon('arrow')}</button>${tags(absent)}</div>`).join('') || '<p>No differences stood out.</p>'}
+          <button class="link" data-action="read">${escapeHtml(paper.citationTitle)} ${icon('arrow')}</button>${tags(absent)}</div>`).join('') || '<p>No differences stood out.</p>'}
       </article>
     </div>`;
 }

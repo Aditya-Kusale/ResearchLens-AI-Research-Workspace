@@ -117,7 +117,7 @@ function termCounts(text) {
 }
 
 export function buildIndex(papers) {
-  const docs = papers.flatMap((paper) => paper.passages.map((passage) => ({ ...passage, paperId: paper.id, paperTitle: paper.title })));
+  const docs = papers.flatMap((paper) => paper.passages.map((passage) => ({ ...passage, paperId: paper.id, paperTitle: paper.citationTitle ?? paper.title })));
   const df = new Map();
   const countsByPassage = docs.map((doc) => termCounts(doc.text));
   countsByPassage.forEach((counts) => counts.forEach((_, term) => df.set(term, (df.get(term) || 0) + 1)));

@@ -18,7 +18,7 @@ export function openReader(paper, page = 1, asSummary = false) {
   // The previous dialog's close event may still be queued.
   if (current) releaseReader();
   current = { paper, page };
-  dialog.querySelector('h2').textContent = paper.title;
+  dialog.querySelector('h2').textContent = paper.citationTitle;
   dialog.showModal();
   setZoom(false);
   if (asSummary) showSummary();

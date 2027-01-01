@@ -196,6 +196,26 @@ await $('#fileInput').setInputFiles(['draft.pdf', 'final.pdf'].map(name =>
   ({name, mimeType:'application/pdf', buffer:pdf})));
 await wait('.paper:nth-child(2) .remove');
 assert.equal(new Set(await $('.paper h3').allTextContents()).size, 1);
+await click('nav a[href="#insights"]');
+await wait('.mention');
+for (const name of ['draft.pdf', 'final.pdf']) {
+  assert.equal(await $('.mention-title').filter({hasText:name}).count(), 1);
+}
+await $('#question').fill('glaciers snow');
+await page.keyboard.press('Enter');
+await wait('.results');
+await checkPageNames('.results article', 'h3');
+const saving = page.waitForEvent('download');
+await click('#evidence');
+const citations = require('node:fs').readFileSync(await (await saving).path(), 'utf8');
+for (const name of ['draft.pdf', 'final.pdf']) {
+  assert(citations.includes('(' + name + ') · Page 1'));
+  await $('.results article').filter({hasText:name}).first().locator('button').click();
+  await wait('#readerCanvas');
+  assert((await text('#readerTitle')).includes(name));
+  await page.keyboard.press('Escape');
+}
+await click('#back');
 for (const width of [1440,320]) {
   await page.setViewportSize({width,height:800});
   const draft = $('.paper').filter({hasText:'draft.pdf'});
@@ -208,6 +228,10 @@ for (const width of [1440,320]) {
 await click('[value="remove"]');
 await page.waitForFunction(()=>document.querySelectorAll('.paper').length===1);
 assert.equal(await text('.filename'), 'final.pdf');
+await $('#question').fill('glaciers snow');
+await page.keyboard.press('Enter');
+await wait('.results');
+assert.equal(await text('.results h3'), 'How glaciers shape river flow');
 assert.equal(errors.length,0);assert.equal(requests.length,0);
 console.log('Mobile and viewport sweep passed. No remote requests, no console errors.');
 const restricted=await browser.newPage();
