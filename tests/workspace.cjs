@@ -126,6 +126,13 @@ async function checkTopicFocus() {
   await wait('#sectionTitle:focus');
   assert.equal(await n('dialog[open]'), 0, 'Forward should reveal Compare');
   assert.equal(await text('#sectionTitle'), 'Compare papers');
+  // Switching views also removes focused controls when no dialog is open.
+  await $('[data-compare]').first().focus();
+  await page.goBack();
+  await wait('#pageTitle:focus');
+  await $('.bookmark').first().focus();
+  await page.goForward();
+  await wait('#sectionTitle:focus');
   await $('.topics [data-term]').first().press('Enter');
   await wait('.results');
   assert.equal(await n('#sectionTitle:focus'), 1, 'Move from the removed topic to the results heading');

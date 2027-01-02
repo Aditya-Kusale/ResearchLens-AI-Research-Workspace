@@ -81,7 +81,10 @@ function refreshBookmarks() {
     const card = active.closest('.paper');
     const position = [...content.querySelectorAll('.paper')].indexOf(card);
     render();
-    if (position < 0) return;
+    if (position < 0) {
+      if ($('#viewControls').hidden && $('#viewControls').contains(active)) $('#back').focus();
+      return;
+    }
     const cards = [...content.querySelectorAll('.paper')];
     const same = cards.find(item => item.dataset.id === card.dataset.id);
     const next = cards[Math.min(position, cards.length - 1)];
@@ -500,8 +503,9 @@ window.onpopstate = () => {
   const dialog = $('dialog[open]');
   // A dialog belongs to the view being left. Never confirm removal on Back.
   dialog?.close('cancel');
+  const previous = view;
   navigate(location.hash.slice(1));
-  if (dialog) {
+  if (dialog || view !== previous) {
     // Let browser fragment navigation finish before placing focus.
     const heading = $(view === 'library' ? '#pageTitle' : '#sectionTitle');
     requestAnimationFrame(() => heading.focus());

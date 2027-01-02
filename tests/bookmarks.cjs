@@ -53,6 +53,12 @@ const key = 'researchlens-bookmarks';
     await desktop.waitForSelector('#back:focus');
     await phone.waitForFunction(()=>!document.querySelector('.bookmark[aria-pressed=true]'));
     assert.deepEqual(await saved(phone), []);
+    // When the last bookmark disappears, the focused sort control disappears too.
+    await mark(phone, 0);
+    await desktop.waitForSelector('#sort');
+    await desktop.focus('#sort');
+    await mark(phone, 0);
+    await desktop.waitForSelector('#back:focus');
     await desktop.click('#back');
     await desktop.waitForSelector('.paper');
     // Queue actual writes behind a lock instead of relying on keyboard event timing.
